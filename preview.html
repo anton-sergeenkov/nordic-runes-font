@@ -1,38 +1,73 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nordic Runes</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    />
     <link rel="stylesheet" href="preview.css" />
   </head>
   <body>
-    <div class="controls">
-      <label
-        >Размер <input id="size" type="range" min="16" max="400" value="160"
-      /></label>
-      <label><input id="dark" type="checkbox" /> Тёмный фон</label>
-      <label><input id="second" type="checkbox" /> Второй вид N</label>
+    <header class="border-bottom px-4 px-lg-5 py-3">
+      <h1 class="runes fs-2 lh-1 mb-0">Nordic Runes</h1>
+    </header>
+
+    <div class="d-md-flex flex-md-row-reverse">
+      <aside class="panel sticky-md-top bg-body-tertiary px-4 py-3 py-md-4">
+        <div
+          class="d-flex flex-md-column gap-3"
+          role="group"
+          aria-labelledby="second"
+        >
+          <span id="second">Variants</span>
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              id="ss01"
+              type="checkbox"
+              role="switch"
+            />
+            <label class="form-check-label" for="ss01">M, N, W</label>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              id="ss02"
+              type="checkbox"
+              role="switch"
+            />
+            <label class="form-check-label" for="ss02">O</label>
+          </div>
+        </div>
+      </aside>
+
+      <main class="flex-grow-1 px-4 px-lg-5 py-5">
+        <section
+          class="runes try"
+          id="try"
+          contenteditable="plaintext-only"
+          spellcheck="false"
+          aria-label="Текст для примерки"
+        >
+          HIKE'N'RIDE
+        </section>
+
+        <section class="runes my-5" id="set"></section>
+
+        <section class="runes words">
+          <p>Mountain weather</p>
+          <p>
+            Fjord &amp; forest, wild lakes, quartz peaks. Jump! Next camp: 1 969
+            m
+          </p>
+        </section>
+      </main>
     </div>
-
-    <section
-      class="try"
-      id="try"
-      contenteditable="plaintext-only"
-      spellcheck="false"
-      aria-label="Текст для примерки"
-    >
-      HIKE'N'RIDE
-    </section>
-
-    <section class="set" id="set"></section>
-
-    <section class="words">
-      <p>Mountain weather</p>
-      <p>
-        Fjord &amp; forest, wild lakes, quartz peaks. Jump! Next camp: 1 969 m
-      </p>
-    </section>
 
     <script src="preview.js"></script>
   </body>

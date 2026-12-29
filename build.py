@@ -9,9 +9,10 @@ glyphs/       Один файл — один знак, масштаб как в 
               то есть поля слева и справа задают расстояние до соседних букв.
               Знак определяется по имени файла, папки letters, digits и symbols — для порядка.
               letters/N.ss01.svg — второй вид буквы N, его включает стилистический набор ss01.
-              Кернинг у второго вида тот же, что у основной буквы.
 kerning.json  Поправки к расстоянию в парах букв, цифр и знаков, в тех же единицах:
               "A": {"V": -15.5} придвигает V к A.
+              Второй вид берёт поправки основной буквы. Где ему нужна своя, вместо буквы стоит
+              имя файла: "L": {"O.ss02": -5.5}.
 svg/v03.svg   Расстояния между буквами логотипа измеряются прямо здесь, они важнее kerning.json.
 """
 import json
@@ -31,7 +32,7 @@ from fontTools.svgLib.path import SVGPath, parse_path
 from fontTools.ttLib import TTFont, newTable
 
 ROOT = Path(__file__).resolve().parent
-FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.100'
+FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.400'
 PS_NAME = f'{FAMILY}-{STYLE}'.replace(' ', '')
 # Дата постоянная, чтобы файлы шрифта менялись только вместе со знаками
 DATE = timestampFromString('Tue Dec 29 00:00:00 2026')
@@ -60,7 +61,7 @@ SIGNS = {
 }
 
 # Стилистические наборы: окончание имени файла → название набора в меню программ
-SETS = {'ss01': 'Single-diagonal N'}
+SETS = {'ss01': 'Double-diagonal M, N, W', 'ss02': 'Othala O'}
 
 
 def read_glyph(file):
@@ -97,7 +98,7 @@ def left_edge(outline):
 
 
 def logo_kerning(glyphs, cmap):
-    """Поправки, с которыми набранный логотип ложится буква в букву на svg/v03.svg"""
+    """Поправки, с которыми буквы набранного логотипа стоят на тех же местах, что в svg/v03.svg"""
     names = [cmap[ord(char)] for char in LOGO]
     edges = []
     for d in re.findall(r'<path d="([^"]+)"', LOGO_SVG.read_text(encoding='utf-8')):
@@ -116,14 +117,22 @@ def logo_kerning(glyphs, cmap):
 
 
 def kerning(glyphs, cmap):
+    def name(key):
+        return cmap[ord(key)] if len(key) == 1 else key
+
     table = json.loads((ROOT / 'kerning.json').read_text(encoding='utf-8'))
-    pairs = {(cmap[ord(a)], cmap[ord(b)]): otRound(value * SCALE) for a, row in table.items() for b, value in row.items()}
+    pairs = {(name(a), name(b)): otRound(value * SCALE) for a, row in table.items() for b, value in row.items()}
     pairs.update(logo_kerning(glyphs, cmap))
 
-    looks = {}  # буква → все её виды
-    for name in glyphs:
-        looks.setdefault(name.partition('.')[0], []).append(name)
-    return {(x, y): value for (a, b), value in pairs.items() for x in looks[a] for y in looks[b]}
+    looks = {}  # буква → все её виды, второй вид → только он сам
+    for glyph in glyphs:
+        looks.setdefault(glyph.partition('.')[0], []).append(glyph)
+        looks.setdefault(glyph, [glyph])
+    # Пары второго вида идут после общих и перекрывают их
+    result = {}
+    for (a, b), value in sorted(pairs.items(), key=lambda pair: sum('.' in glyph for glyph in pair[0])):
+        result.update({(x, y): value for x in looks[a] for y in looks[b]})
+    return {pair: value for pair, value in result.items() if value}
 
 
 def features(glyphs, pairs):
@@ -136,7 +145,7 @@ def features(glyphs, pairs):
     for tag, title in SETS.items():
         swaps = [f'sub {name.partition(".")[0]} by {name};' for name in glyphs if name.endswith(f'.{tag}')]
         code.append(feature(tag, [f'featureNames {{ name "{title}"; }};', *swaps]))
-    code.append(feature('kern', [f'pos {a} {b} {value};' for (a, b), value in sorted(pairs.items()) if value]))
+    code.append(feature('kern', [f'pos {a} {b} {value};' for (a, b), value in sorted(pairs.items())]))
     return '\n'.join(code)
 
 

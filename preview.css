@@ -3,73 +3,53 @@
   src: url("fonts/NordicRunes-Regular.woff2") format("woff2");
 }
 
-:root {
-  --paper: #fff;
-  --ink: #111;
-  --line: #ddd;
-}
-:root:has(#dark:checked) {
-  --paper: #1d1d1b;
-  --ink: #ebebeb;
-  --line: #3a3a37;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-}
-body {
-  background: var(--paper);
-  color: var(--ink);
+.runes {
   font-family: "Nordic Runes";
+  font-feature-settings:
+    "ss01" var(--ss01, 0),
+    "ss02" var(--ss02, 0);
 }
-section {
-  padding: 48px 4vw;
-  border-top: 1px solid var(--line);
+:root:has(#ss01:checked) {
+  --ss01: 1;
 }
-:root:has(#second:checked) section {
-  font-feature-settings: "ss01";
-}
-
-.controls {
-  display: flex;
-  gap: 32px;
-  align-items: center;
-  padding: 16px 4vw;
-  font:
-    15px/1.4 system-ui,
-    sans-serif;
-}
-.controls label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.controls input[type="range"] {
-  width: 220px;
-  accent-color: var(--ink);
+:root:has(#ss02:checked) {
+  --ss02: 1;
 }
 
+/* На узком экране панель стоит полосой над текстом, на широком — колонкой справа */
+@media (min-width: 768px) {
+  .panel {
+    flex: 0 0 200px;
+    height: 100vh;
+  }
+}
+
+/* Размеры внутри считаются от ширины колонки: 1cqi — её сотая часть */
+main {
+  container-type: inline-size;
+}
 .try {
-  font-size: calc(var(--size, 160) * 1px);
+  font-size: min(120px, 30cqi);
   line-height: 1.15;
   outline: none;
   overflow-wrap: anywhere;
   min-height: 1.15em;
-  caret-color: #c0392b;
+  caret-color: var(--bs-primary);
 }
 .set {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px 34px;
-  font-size: 88px;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(60px, 10cqi, 88px), 1fr)
+  );
+  gap: 8px;
+  font-size: 56px;
   line-height: 1;
 }
 .words {
-  font-size: clamp(36px, 6.4vw, 104px);
+  font-size: clamp(36px, 6.9cqi, 104px);
   line-height: 1.12;
 }
 .words p + p {
   font-size: 0.62em;
-  margin-top: 0.5em;
 }
