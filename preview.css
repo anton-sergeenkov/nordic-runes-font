@@ -1,0 +1,75 @@
+@font-face {
+  font-family: "Nordic Runes";
+  src: url("fonts/NordicRunes-Regular.woff2") format("woff2");
+}
+
+:root {
+  --paper: #fff;
+  --ink: #111;
+  --line: #ddd;
+}
+:root:has(#dark:checked) {
+  --paper: #1d1d1b;
+  --ink: #ebebeb;
+  --line: #3a3a37;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Nordic Runes";
+}
+section {
+  padding: 48px 4vw;
+  border-top: 1px solid var(--line);
+}
+:root:has(#second:checked) section {
+  font-feature-settings: "ss01";
+}
+
+.controls {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  padding: 16px 4vw;
+  font:
+    15px/1.4 system-ui,
+    sans-serif;
+}
+.controls label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.controls input[type="range"] {
+  width: 220px;
+  accent-color: var(--ink);
+}
+
+.try {
+  font-size: calc(var(--size, 160) * 1px);
+  line-height: 1.15;
+  outline: none;
+  overflow-wrap: anywhere;
+  min-height: 1.15em;
+  caret-color: #c0392b;
+}
+.set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 34px;
+  font-size: 88px;
+  line-height: 1;
+}
+.words {
+  font-size: clamp(36px, 6.4vw, 104px);
+  line-height: 1.12;
+}
+.words p + p {
+  font-size: 0.62em;
+  margin-top: 0.5em;
+}

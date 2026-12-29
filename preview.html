@@ -1,56 +1,39 @@
 <!doctype html>
 <html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nordic Runes</title>
-<style>
-  @font-face {
-    font-family: 'Nordic Runes';
-    src: url('fonts/NordicRunes-Regular.woff2') format('woff2');
-  }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nordic Runes</title>
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body>
+    <div class="controls">
+      <label
+        >Размер <input id="size" type="range" min="16" max="400" value="160"
+      /></label>
+      <label><input id="dark" type="checkbox" /> Тёмный фон</label>
+      <label><input id="second" type="checkbox" /> Второй вид N</label>
+    </div>
 
-  :root { --paper: #fff; --ink: #111; --line: #ddd; }
-  :root:has(#dark:checked) { --paper: #1d1d1b; --ink: #ebebeb; --line: #3a3a37; }
+    <section
+      class="try"
+      id="try"
+      contenteditable="plaintext-only"
+      spellcheck="false"
+      aria-label="Текст для примерки"
+    >
+      HIKE'N'RIDE
+    </section>
 
-  * { box-sizing: border-box; margin: 0; }
-  body { background: var(--paper); color: var(--ink); font-family: 'Nordic Runes'; }
-  section { padding: 48px 4vw; border-top: 1px solid var(--line); }
+    <section class="set" id="set"></section>
 
-  .controls { display: flex; gap: 32px; align-items: center; padding: 16px 4vw; font: 15px/1.4 system-ui, sans-serif; }
-  .controls label { display: flex; gap: 10px; align-items: center; }
-  .controls input[type=range] { width: 220px; accent-color: var(--ink); }
+    <section class="words">
+      <p>Mountain weather</p>
+      <p>
+        Fjord &amp; forest, wild lakes, quartz peaks. Jump! Next camp: 1 969 m
+      </p>
+    </section>
 
-  .try { font-size: calc(var(--size, 160) * 1px); line-height: 1.15; outline: none; overflow-wrap: anywhere; min-height: 1.15em; caret-color: #c0392b; }
-  .set { display: flex; flex-wrap: wrap; gap: 28px 34px; font-size: 88px; line-height: 1; }
-  .words { font-size: clamp(36px, 6.4vw, 104px); line-height: 1.12; }
-  .words p + p { font-size: .62em; margin-top: .5em; }
-</style>
-</head>
-<body>
-
-<div class="controls">
-  <label>Размер <input id="size" type="range" min="16" max="400" value="160"></label>
-  <label><input id="dark" type="checkbox"> Тёмный фон</label>
-</div>
-
-<section class="try" id="try" contenteditable="plaintext-only" spellcheck="false" aria-label="Текст для примерки">HIKE'N'RIDE</section>
-
-<section class="set" id="set"></section>
-
-<section class="words">
-  <p>Mountain weather</p>
-  <p>Fjord &amp; forest, wild lakes, quartz peaks. Jump! Next camp: 1 969 m</p>
-</section>
-
-<script>
-  const text = document.getElementById('try')
-  document.getElementById('size').addEventListener('input', (event) => text.style.setProperty('--size', event.target.value))
-  document.getElementById('set').append(...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;…!?\'"-–—·•/()+&#%@'].map((char) => {
-    const cell = document.createElement('span')
-    cell.textContent = char
-    return cell
-  }))
-</script>
-</body>
+    <script src="preview.js"></script>
+  </body>
 </html>

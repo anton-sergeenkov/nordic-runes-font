@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка шрифта Nordic Runes: glyphs/*.svg + kerning.json → fonts/
+"""Сборка шрифта Nordic Runes: glyphs/ + kerning.json → fonts/
 
     pip3 install fonttools brotli skia-pathops
     python3 build.py
@@ -7,6 +7,9 @@
 glyphs/       Один файл — один знак, масштаб как в svg/v03.svg. Высота холста 250: верх букв
               на y=36, базовая линия на y=214. Ширина холста — ширина знака вместе с отступами,
               то есть поля слева и справа задают расстояние до соседних букв.
+              Знак определяется по имени файла, папки letters, digits и symbols — для порядка.
+              letters/N.ss01.svg — второй вид буквы N, его включает стилистический набор ss01.
+              Кернинг у второго вида тот же, что у основной буквы.
 kerning.json  Поправки к расстоянию в парах букв, цифр и знаков, в тех же единицах:
               "A": {"V": -15.5} придвигает V к A.
 svg/v03.svg   Расстояния между буквами логотипа измеряются прямо здесь, они важнее kerning.json.
@@ -28,7 +31,7 @@ from fontTools.svgLib.path import SVGPath, parse_path
 from fontTools.ttLib import TTFont, newTable
 
 ROOT = Path(__file__).resolve().parent
-FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.000'
+FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.100'
 PS_NAME = f'{FAMILY}-{STYLE}'.replace(' ', '')
 # Дата постоянная, чтобы файлы шрифта менялись только вместе со знаками
 DATE = timestampFromString('Tue Dec 29 00:00:00 2026')
@@ -56,6 +59,9 @@ SIGNS = {
     'ampersand': '&', 'numbersign': '#', 'percent': '%', 'at': '@',
 }
 
+# Стилистические наборы: окончание имени файла → название набора в меню программ
+SETS = {'ss01': 'Single-diagonal N'}
+
 
 def read_glyph(file):
     """Контур знака в единицах шрифта и его ширина. Пересекающиеся фигуры сливаются"""
@@ -68,14 +74,20 @@ def read_glyph(file):
 
 def read_glyphs():
     """Знаки по именам и таблица «символ → знак». Строчные буквы рисуются как заглавные"""
-    glyphs = {'.notdef': read_glyph(ROOT / 'glyphs' / 'notdef.svg'), 'space': (pathops.Path(), SPACE)}
+    glyphs = {'.notdef': read_glyph(ROOT / 'glyphs' / 'symbols' / 'notdef.svg'), 'space': (pathops.Path(), SPACE)}
     cmap = {0x20: 'space', 0xA0: 'space'}
-    for file in sorted((ROOT / 'glyphs').glob('*.svg')):
+    for file in sorted((ROOT / 'glyphs').rglob('*.svg'), key=lambda file: file.stem):
         if file.stem == 'notdef':
             continue
-        name = DIGITS[int(file.stem)] if file.stem.isdigit() else file.stem
+        base, _, style_set = file.stem.partition('.')
+        name = DIGITS[int(base)] if base.isdigit() else base
+        if style_set:
+            # Своего символа у второго вида нет, его подставляет набор
+            assert style_set in SETS, f'{file.name}: набора {style_set} нет в SETS'
+            glyphs[f'{name}.{style_set}'] = read_glyph(file)
+            continue
         glyphs[name] = read_glyph(file)
-        for char in SIGNS.get(file.stem) or file.stem + file.stem.lower():
+        for char in SIGNS.get(base) or base + base.lower():
             cmap[ord(char)] = name
     return glyphs, cmap
 
@@ -106,7 +118,26 @@ def logo_kerning(glyphs, cmap):
 def kerning(glyphs, cmap):
     table = json.loads((ROOT / 'kerning.json').read_text(encoding='utf-8'))
     pairs = {(cmap[ord(a)], cmap[ord(b)]): otRound(value * SCALE) for a, row in table.items() for b, value in row.items()}
-    return {**pairs, **logo_kerning(glyphs, cmap)}
+    pairs.update(logo_kerning(glyphs, cmap))
+
+    looks = {}  # буква → все её виды
+    for name in glyphs:
+        looks.setdefault(name.partition('.')[0], []).append(name)
+    return {(x, y): value for (a, b), value in pairs.items() for x in looks[a] for y in looks[b]}
+
+
+def features(glyphs, pairs):
+    """Наборы и кернинг на языке OpenType"""
+    def feature(tag, lines):
+        return '\n'.join([f'feature {tag} {{', *lines, f'}} {tag};'])
+
+    # aalt — общий список замен: из него программы узнают, какие ещё виды есть у выделенной буквы
+    code = [feature('aalt', [f'feature {tag};' for tag in SETS])]
+    for tag, title in SETS.items():
+        swaps = [f'sub {name.partition(".")[0]} by {name};' for name in glyphs if name.endswith(f'.{tag}')]
+        code.append(feature(tag, [f'featureNames {{ name "{title}"; }};', *swaps]))
+    code.append(feature('kern', [f'pos {a} {b} {value};' for (a, b), value in sorted(pairs.items()) if value]))
+    return '\n'.join(code)
 
 
 def draw(outline, width, is_ttf):
@@ -146,8 +177,7 @@ def build(glyphs, cmap, pairs, is_ttf):
     )
     fb.setupPost(underlinePosition=-80, underlineThickness=60)
     fb.updateHead(fontRevision=float(VERSION), created=DATE, modified=DATE)
-    fb.addOpenTypeFeatures('feature kern {\n%s\n} kern;' % '\n'.join(
-        f'  pos {a} {b} {value};' for (a, b), value in sorted(pairs.items()) if value))
+    fb.addOpenTypeFeatures(features(glyphs, pairs))
     fb.font['OS/2'].recalcAvgCharWidth(fb.font)
     fb.font['OS/2'].recalcUnicodeRanges(fb.font)
     fb.font['OS/2'].recalcCodePageRanges(fb.font)
