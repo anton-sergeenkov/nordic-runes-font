@@ -7,17 +7,20 @@
 glyphs/       Один файл — один знак, масштаб как в svg/v03.svg. Высота холста 250: верх букв
               на y=36, базовая линия на y=214. Ширина холста — ширина знака вместе с отступами,
               то есть поля слева и справа задают расстояние до соседних букв.
-              Знак определяется по имени файла, папки letters, digits и symbols — для порядка.
+              Знак определяется по имени файла, папки letters, cyrillic, digits и symbols —
+              для порядка. В cyrillic лежат только те русские буквы, которых нет в латинице:
+              letters/A.svg рисует и латинскую A, и русскую А.
               letters/N.ss01.svg — второй вид буквы N, его включает стилистический набор ss01.
 kerning.json  Поправки к расстоянию в парах букв, цифр и знаков, в тех же единицах:
-              "A": {"V": -15.5} придвигает V к A.
-              Второй вид берёт поправки основной буквы. Где ему нужна своя, вместо буквы стоит
-              имя файла: "L": {"O.ss02": -5.5}.
+              "A": {"V": -15.5} придвигает V к A. Общие буквы записаны латинскими.
+              Второй вид берёт поправки основной буквы, Ё — поправки E, Й — поправки И.
+              Где второму виду нужна своя, вместо буквы стоит имя файла: "L": {"O.ss02": -5.5}.
 svg/v03.svg   Расстояния между буквами логотипа измеряются прямо здесь, они важнее kerning.json.
 """
 import json
 import re
 from pathlib import Path
+from unicodedata import normalize
 
 import pathops
 from fontTools.fontBuilder import FontBuilder
@@ -32,7 +35,7 @@ from fontTools.svgLib.path import SVGPath, parse_path
 from fontTools.ttLib import TTFont, newTable
 
 ROOT = Path(__file__).resolve().parent
-FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.400'
+FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.500'
 PS_NAME = f'{FAMILY}-{STYLE}'.replace(' ', '')
 # Дата постоянная, чтобы файлы шрифта менялись только вместе со знаками
 DATE = timestampFromString('Tue Dec 29 00:00:00 2026')
@@ -50,6 +53,11 @@ LOGO, LOGO_SVG = "HIKE'N'RIDE", ROOT / 'svg' / 'v03.svg'
 
 DIGITS = 'zero one two three four five six seven eight nine'.split()
 
+# Русские буквы, которые рисует тот же знак, что и латинские
+TWINS = dict(zip('ABCEHKMOPTX', 'АВСЕНКМОРТХ'))
+# Точки и галочка над буквой соседям не мешают, поэтому поправки у этих букв общие
+MARKED = {'Ё': 'E', 'Й': 'И'}
+
 # Знаки препинания: имя файла → символы, которые он рисует. Апостроф в логотипе прямой,
 # поэтому «умные» кавычки, которые подставляют редакторы, выглядят так же
 SIGNS = {
@@ -61,7 +69,7 @@ SIGNS = {
 }
 
 # Стилистические наборы: окончание имени файла → название набора в меню программ
-SETS = {'ss01': 'Double-diagonal M, N, W', 'ss02': 'Othala O'}
+SETS = {'ss01': 'Double diagonals', 'ss02': 'Othala O'}
 
 
 def read_glyph(file):
@@ -73,22 +81,28 @@ def read_glyph(file):
     return outline, otRound(width * SCALE)
 
 
+def stem(file):
+    """Имя файла без расширения. Й и Ё бывают записаны в нём двумя символами: буква и значок над ней"""
+    return normalize('NFC', file.stem)
+
+
 def read_glyphs():
     """Знаки по именам и таблица «символ → знак». Строчные буквы рисуются как заглавные"""
     glyphs = {'.notdef': read_glyph(ROOT / 'glyphs' / 'symbols' / 'notdef.svg'), 'space': (pathops.Path(), SPACE)}
     cmap = {0x20: 'space', 0xA0: 'space'}
-    for file in sorted((ROOT / 'glyphs').rglob('*.svg'), key=lambda file: file.stem):
+    for file in sorted((ROOT / 'glyphs').rglob('*.svg'), key=stem):
         if file.stem == 'notdef':
             continue
-        base, _, style_set = file.stem.partition('.')
-        name = DIGITS[int(base)] if base.isdigit() else base
+        base, _, style_set = stem(file).partition('.')
+        name = DIGITS[int(base)] if base.isdigit() else base if base.isascii() else f'uni{ord(base):04X}'
         if style_set:
             # Своего символа у второго вида нет, его подставляет набор
             assert style_set in SETS, f'{file.name}: набора {style_set} нет в SETS'
             glyphs[f'{name}.{style_set}'] = read_glyph(file)
             continue
         glyphs[name] = read_glyph(file)
-        for char in SIGNS.get(base) or base + base.lower():
+        chars = SIGNS.get(base) or base + TWINS.get(base, '')
+        for char in chars + chars.lower():
             cmap[ord(char)] = name
     return glyphs, cmap
 
@@ -121,13 +135,20 @@ def kerning(glyphs, cmap):
         return cmap[ord(key)] if len(key) == 1 else key
 
     table = json.loads((ROOT / 'kerning.json').read_text(encoding='utf-8'))
-    pairs = {(name(a), name(b)): otRound(value * SCALE) for a, row in table.items() for b, value in row.items()}
+    pairs = {}
+    for a, row in table.items():
+        for b, value in row.items():
+            pair = name(a), name(b)
+            assert pair not in pairs, f'kerning.json: пара {a}{b} записана дважды — латинской и русской буквой'
+            pairs[pair] = otRound(value * SCALE)
     pairs.update(logo_kerning(glyphs, cmap))
 
     looks = {}  # буква → все её виды, второй вид → только он сам
     for glyph in glyphs:
         looks.setdefault(glyph.partition('.')[0], []).append(glyph)
         looks.setdefault(glyph, [glyph])
+    for marked, plain in MARKED.items():
+        looks[name(plain)] += looks[name(marked)]
     # Пары второго вида идут после общих и перекрывают их
     result = {}
     for (a, b), value in sorted(pairs.items(), key=lambda pair: sum('.' in glyph for glyph in pair[0])):
@@ -190,6 +211,8 @@ def build(glyphs, cmap, pairs, is_ttf):
     fb.font['OS/2'].recalcAvgCharWidth(fb.font)
     fb.font['OS/2'].recalcUnicodeRanges(fb.font)
     fb.font['OS/2'].recalcCodePageRanges(fb.font)
+    # Из-за кириллицы пересчёт не ставит отметку о латинице, а без неё Word может подменить шрифт
+    fb.font['OS/2'].ulCodePageRange1 |= 1
     fb.font.recalcTimestamp = False
     return fb.font
 
