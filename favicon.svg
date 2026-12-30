@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#212529"/>
+  <!-- N из шрифта, штрихи толще: в размере вкладки тонкие пропадают -->
+  <path d="M8,6L11.6,4L20,12.4V4H24V28H20V16.9L12,8.9V28H8Z" fill="#dee2e6"/>
+</svg>
