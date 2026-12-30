@@ -7,7 +7,7 @@ for (const chars of [
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
   "0123456789",
-  ".,:;…!?'\"-–—·•/()+&#%@",
+  ".,:;…!?'\"«»-–—·•/()+&#%@№₽",
 ]) {
   const group = document.createElement("div");
   group.className = "set mb-4";

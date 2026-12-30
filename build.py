@@ -36,7 +36,7 @@ from fontTools.svgLib.path import SVGPath, parse_path
 from fontTools.ttLib import TTFont, newTable
 
 ROOT = Path(__file__).resolve().parent
-FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.500'
+FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.600'
 PS_NAME = f'{FAMILY}-{STYLE}'.replace(' ', '')
 # Дата постоянная, чтобы файлы шрифта менялись только вместе со знаками
 DATE = timestampFromString('Tue Dec 29 00:00:00 2026')
@@ -67,6 +67,7 @@ SIGNS = {
     'hyphen': '-\u2010\u2011', 'endash': '–\u2212', 'emdash': '—', 'periodcentered': '·', 'bullet': '•',
     'slash': '/', 'parenleft': '(', 'parenright': ')', 'plus': '+',
     'ampersand': '&', 'numbersign': '#', 'percent': '%', 'at': '@',
+    'guillemotleft': '«', 'guillemotright': '»', 'numero': '№', 'ruble': '₽',
 }
 
 # Стилистические наборы: окончание имени файла → название набора в меню программ
