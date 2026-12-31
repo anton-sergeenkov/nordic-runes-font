@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Nordic Runes";
-  src: url("fonts/NordicRunes-Regular.woff2") format("woff2");
+  src: url("../fonts/NordicRunes-Regular.woff2") format("woff2");
 }
 
 .runes {
