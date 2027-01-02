@@ -36,7 +36,7 @@ from fontTools.svgLib.path import SVGPath, parse_path
 from fontTools.ttLib import TTFont, newTable
 
 ROOT = Path(__file__).resolve().parent
-FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.600'
+FAMILY, STYLE, VERSION = 'Nordic Runes', 'Regular', '1.800'
 PS_NAME = f'{FAMILY}-{STYLE}'.replace(' ', '')
 # Дата постоянная, чтобы файлы шрифта менялись только вместе со знаками
 DATE = timestampFromString('Tue Dec 29 00:00:00 2026')
@@ -71,7 +71,7 @@ SIGNS = {
 }
 
 # Стилистические наборы: окончание имени файла → название набора в меню программ
-SETS = {'ss01': 'Double diagonals', 'ss02': 'Othala O'}
+SETS = {'ss01': 'Double diagonals', 'ss02': 'Othala O', 'ss03': 'Alternate T S 2 0 6'}
 
 
 def read_glyph(file):
@@ -88,6 +88,13 @@ def stem(file):
     return normalize('NFC', file.stem)
 
 
+def glyph_name(key):
+    """Имя знака в шрифте по имени файла: A → A, Б → uni0411, 0 → zero, 0.ss03 → zero.ss03"""
+    base, dot, style_set = key.partition('.')
+    name = DIGITS[int(base)] if base.isdigit() else base if base.isascii() else f'uni{ord(base):04X}'
+    return name + dot + style_set
+
+
 def read_glyphs():
     """Знаки по именам и таблица «символ → знак». Строчные буквы рисуются как заглавные"""
     glyphs = {'.notdef': read_glyph(ROOT / 'glyphs' / 'symbols' / 'notdef.svg'), 'space': (pathops.Path(), SPACE)}
@@ -96,13 +103,12 @@ def read_glyphs():
         if file.stem == 'notdef':
             continue
         base, _, style_set = stem(file).partition('.')
-        name = DIGITS[int(base)] if base.isdigit() else base if base.isascii() else f'uni{ord(base):04X}'
+        name = glyph_name(stem(file))
+        glyphs[name] = read_glyph(file)
         if style_set:
             # Своего символа у второго вида нет, его подставляет набор
             assert style_set in SETS, f'{file.name}: набора {style_set} нет в SETS'
-            glyphs[f'{name}.{style_set}'] = read_glyph(file)
             continue
-        glyphs[name] = read_glyph(file)
         chars = SIGNS.get(base) or base + TWINS.get(base, '')
         for char in chars + chars.lower():
             cmap[ord(char)] = name
@@ -134,7 +140,7 @@ def logo_kerning(glyphs, cmap):
 
 def kerning(glyphs, cmap):
     def name(key):
-        return cmap[ord(key)] if len(key) == 1 else key
+        return cmap[ord(key)] if len(key) == 1 else glyph_name(key)
 
     table = json.loads((ROOT / 'kerning.json').read_text(encoding='utf-8'))
     pairs = {}

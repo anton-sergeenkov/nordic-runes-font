@@ -7,13 +7,17 @@
   font-family: "Nordic Runes";
   font-feature-settings:
     "ss01" var(--ss01, 0),
-    "ss02" var(--ss02, 0);
+    "ss02" var(--ss02, 0),
+    "ss03" var(--ss03, 0);
 }
 :root:has(#ss01:checked) {
   --ss01: 1;
 }
 :root:has(#ss02:checked) {
   --ss02: 1;
+}
+:root:has(#ss03:checked) {
+  --ss03: 1;
 }
 
 /* На узком экране панель стоит полосой над текстом, на широком — колонкой справа */
